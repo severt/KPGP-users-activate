@@ -50,6 +50,9 @@ function csv(string $text): array
 $ids = [123,345,567];
 $audit = static function (string $event, array $data): void {};
 $tests = [
+    'Nullable login attempts validation' => function () { check(loginAttempts(null) === null && loginAttempts('0') === 0 && loginAttempts('5') === 5, 'normalization'); foreach (['bad', -1, 1.5, true, '1e2', '999999999999999999999999999'] as $v) { throws(fn()=>loginAttempts($v)); } },
+    'NULL attempts preserved in dry-run and explicitly reset on apply' => function () use ($audit) { $f=new FakePortal(); $f->users[123]['LOGIN_ATTEMPTS']=null; $before=$f->users; $p=execute($f,[123],'/test',null,$audit); check($p['entries'][0]['before']['LOGIN_ATTEMPTS']===null && $p['entries'][0]['after']['LOGIN_ATTEMPTS']===0 && $f->users===$before && !$f->writes,'NULL dry-run'); $f->users[123]['LOGIN_ATTEMPTS']=0; throws(fn()=>execute($f,[123],'/test',token($p),$audit)); check(!$f->writes,'stale NULL token'); $f->users[123]['LOGIN_ATTEMPTS']=null; execute($f,[123],'/test',token($p),$audit); check($f->users[123]===desired($before[123]) && $f->writes===[['append',123],['update',123]],'NULL apply'); foreach ([345,567,789,900] as $id) { check($f->users[$id]===$before[$id],'other user changed'); } },
+
     'CSV BOM/CRLF/order/hard limit' => function () use ($ids) { check(csv("\xEF\xBB\xBFID;\r\n123;\r\n345;\r\n567;\r\n789;\r\n") === $ids, 'CSV scope'); },
     'CSV fewer than three' => function () { check(csv("ID;\n123;\n345;\n") === [123,345], 'short list'); },
     'CSV rejects malformed/empty/overflow/duplicate/ID=1' => function () { foreach (["X;\n123;", "ID;\n", "ID;\n0;", "ID;\n-1;", "ID;\n1;", "ID;\n123;345;", "ID;\n123;\n123;", "ID;\n2147483648;", "ID;\n123;\n345;\n567;\nBAD;", "ID;\n123;\n345;\n567;\n123;", "ID;\n0123;"] as $s) { throws(fn()=>csv($s)); } },

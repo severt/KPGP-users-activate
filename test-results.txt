@@ -1,3 +1,8 @@
+PHP 8.4.24 (cli) (built: Jul 31 2026 05:11:11) (NTS)
+No syntax errors detected in reactivate.php
+No syntax errors detected in test.php
+PASS Nullable login attempts validation
+PASS NULL attempts preserved in dry-run and explicitly reset on apply
 PASS CSV BOM/CRLF/order/hard limit
 PASS CSV fewer than three
 PASS CSV rejects malformed/empty/overflow/duplicate/ID=1
@@ -11,4 +16,4 @@ PASS Administrator and dated target membership rejected
 PASS Failure stops before next user
 PASS Group loss detected before account update
 PASS Argument parser fail closed
-PASS 13 tests; no Bitrix connection
+PASS 15 tests; no Bitrix connection

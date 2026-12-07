@@ -70,6 +70,16 @@ function validateScope(array $ids): void
     }
 }
 
+/** Preserve SQL NULL in the preview and confirmation token. */
+function loginAttempts(mixed $value): ?int
+{
+    if ($value === null) { return null; }
+    if (is_int($value) && $value >= 0) { return $value; }
+    if (is_string($value) && preg_match('/\A(?:0|[1-9][0-9]*)\z/D', $value)
+        && (string)(int)$value === $value) { return (int)$value; }
+    throw new RuntimeException('Invalid LOGIN_ATTEMPTS value');
+}
+
 interface Portal
 {
     public function group(): array;
@@ -108,14 +118,12 @@ final class BitrixPortal implements Portal
     {
         $this->guard($id);
         // Legacy API exposes LOGIN_ATTEMPTS even on versions where D7 does not map it.
-        $by = 'id';
-        $order = 'asc';
         $fields = ['ID', 'LOGIN', 'ACTIVE', 'BLOCKED', 'LOGIN_ATTEMPTS', 'EXTERNAL_AUTH_ID'];
-        $row = \CUser::GetList($by, $order, ['ID' => (string)$id], ['FIELDS' => $fields])->Fetch();
+        $row = \CUser::GetByID($id)->Fetch();
         if (!$row || (int)$row['ID'] !== $id) {
             throw new RuntimeException("User $id not found");
         }
-        if (array_diff($fields, array_keys($row)) !== [] || !is_numeric($row['LOGIN_ATTEMPTS'])) {
+        if (array_diff($fields, array_keys($row)) !== []) {
             throw new RuntimeException("User $id: required fields unavailable");
         }
         $groups = [];
@@ -138,7 +146,7 @@ final class BitrixPortal implements Portal
             'id' => $id, 'login' => (string)$row['LOGIN'],
             'external_auth' => (string)$row['EXTERNAL_AUTH_ID'],
             'ACTIVE' => $row['ACTIVE'], 'BLOCKED' => $row['BLOCKED'],
-            'LOGIN_ATTEMPTS' => (int)$row['LOGIN_ATTEMPTS'], 'groups' => $groups,
+            'LOGIN_ATTEMPTS' => loginAttempts($row['LOGIN_ATTEMPTS']), 'groups' => $groups,
         ];
     }
 
@@ -168,7 +176,7 @@ final class BitrixPortal implements Portal
 function desired(array $before): array
 {
     $id = $before['id'];
-    if (!in_array($before['ACTIVE'], ['Y', 'N'], true) || !in_array($before['BLOCKED'], ['Y', 'N'], true) || $before['LOGIN_ATTEMPTS'] < 0) {
+    if (!in_array($before['ACTIVE'], ['Y', 'N'], true) || !in_array($before['BLOCKED'], ['Y', 'N'], true) || ($before['LOGIN_ATTEMPTS'] !== null && (!is_int($before['LOGIN_ATTEMPTS']) || $before['LOGIN_ATTEMPTS'] < 0))) {
         throw new RuntimeException("Unexpected account flags for ID $id");
     }
     if ($id === 1 || isset($before['groups'][1])) {
