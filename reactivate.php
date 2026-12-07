@@ -338,11 +338,11 @@ function main(array $args): \Generator
                 throw new RuntimeException('Audit write failed');
             }
         };
-        echo 'MODE=' . (isset($opts['apply']) ? 'APPLY' : 'DRY-RUN') . PHP_EOL;
-        echo 'IDS=' . implode(',', $ids) . PHP_EOL . 'AUDIT=' . $logPath . PHP_EOL;
-        // Bootstrap at global scope, not inside main().
+        // Bootstrap at global scope, before any stdout output.
         prepareBootstrap($root);
         yield $root;
+        echo 'MODE=' . (isset($opts['apply']) ? 'APPLY' : 'DRY-RUN') . PHP_EOL;
+        echo 'IDS=' . implode(',', $ids) . PHP_EOL . 'AUDIT=' . $logPath . PHP_EOL;
         $portal = new BitrixPortal($ids);
         $p = execute($portal, $ids, $root, $opts['confirm'] ?? null, $audit);
         echo json_encode($p, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . PHP_EOL;
@@ -374,6 +374,9 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     try {
         $bitrixPilotRunner = main(array_slice($argv, 1));
         $bitrixPilotRoot = $bitrixPilotRunner->current();
+        if (headers_sent($file, $line)) {
+            throw new RuntimeException("Output before Bitrix bootstrap: $file:$line");
+        }
         require_once $bitrixPilotRoot . '/bitrix/modules/main/include/prolog_before.php';
         $bitrixPilotRunner->next();
         exit($bitrixPilotRunner->getReturn());
