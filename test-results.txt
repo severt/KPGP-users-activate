@@ -1,14 +1,5 @@
-PASS CSV BOM/CRLF/order/hard limit
-PASS CSV fewer than three
-PASS CSV rejects malformed/empty/overflow/duplicate/ID=1
-PASS Scope rejects fourth ID
-PASS Dry-run no writes, no changes
-PASS Wrong or stale confirmation prevents all writes
-PASS Apply only intended users, preserves group dates and all other users
-PASS Repeat is idempotent
-PASS Missing user or inactive group prevents writes
-PASS Administrator and dated target membership rejected
-PASS Failure stops before next user
-PASS Group loss detected before account update
-PASS Argument parser fail closed
-PASS 13 tests; no Bitrix connection
+[root@kp-gp-app2-prd users-activate]# php reactivate.php --root=/var/www/html --csv=/var/www/cron/users-activate/users.csv --dry-run
+ERROR: User 58787: required fields unavailable
+MODE=DRY-RUN
+IDS=58787
+AUDIT=/var/www/cron/users-activate/pilot-20261207-131930-003ce74f1fcf.jsonl
