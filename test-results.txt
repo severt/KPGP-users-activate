@@ -1,5 +1,40 @@
-[root@kp-gp-app2-prd users-activate]# php reactivate.php --root=/var/www/html --csv=/var/www/cron/users-activate/users.csv --dry-run
-ERROR: User 58787: required fields unavailable
-MODE=DRY-RUN
-IDS=58787
-AUDIT=/var/www/cron/users-activate/pilot-20261207-131930-003ce74f1fcf.jsonl
+php <<'PHP'
+<?php
+$_SERVER['DOCUMENT_ROOT'] = '/var/www/html';
+
+define('NO_KEEP_STATISTIC', true);
+define('NOT_CHECK_PERMISSIONS', true);
+define('NO_AGENT_CHECK', true);
+define('BX_CRONTAB', true);
+
+require_once $_SERVER['DOCUMENT_ROOT']
+    . '/bitrix/modules/main/include/prolog_before.php';
+
+$id = 58787;
+
+$fields = [
+    'ID',
+    'ACTIVE',
+    'BLOCKED',
+    'LOGIN_ATTEMPTS',
+    'EXTERNAL_AUTH_ID'
+];
+
+$row = CUser::GetByID($id)->Fetch();
+
+if (!$row) {
+    exit("USER NOT FOUND\n");
+}
+
+foreach ($fields as $field) {
+    echo $field . ' = ';
+
+    if (!array_key_exists($field, $row)) {
+        echo "FIELD NOT FOUND\n";
+        continue;
+    }
+
+    var_export($row[$field]);
+    echo PHP_EOL;
+}
+PHP
